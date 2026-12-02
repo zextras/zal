@@ -67,12 +67,14 @@ public class Version implements Comparable<Version> {
       char ch = ps.charAt(i);
       if (Character.isDigit(ch)) {
         digits.append(ch);
+      } else {
+        break;
       }
     }
     if (digits.length() == 0) {
       return 0;
     } else {
-      return Integer.valueOf(digits.toString());
+      return Integer.parseInt(digits.toString());
     }
   }
 
