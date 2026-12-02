@@ -134,6 +134,16 @@ public class VersionTest {
   }
 
   @Test
+  public void testGetPatchAsNumberStopsAtNonDigitQualifier() {
+    assertEquals(2, Version.parse("4.57.2-401.ab396734-SNAPSHOT").getPatchAsNumber());
+    assertEquals(2, Version.of(4, 57, 2, "SNAPSHOT").getPatchAsNumber());
+    assertEquals(34, Version.parse("1.2.34-rc1").getPatchAsNumber());
+    assertEquals(3, Version.parse("1.2.3.4").getPatchAsNumber());
+    assertEquals(0, Version.parse("1.2.SNAPSHOT").getPatchAsNumber());
+    assertEquals(0, Version.parse("1.2.0-401.99999999-SNAPSHOT").getPatchAsNumber());
+  }
+
+  @Test
   public void testIsAtLeast() {
     Version version1 = Version.of(1);
     Version version10 = Version.of(1, 0);
