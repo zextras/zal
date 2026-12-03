@@ -35,6 +35,15 @@ import com.zimbra.cs.mailbox.Folder.FolderOptions;
 import com.zimbra.cs.mailbox.MailItem;
 import com.zimbra.cs.mailbox.MailItem.Type;
 import com.zimbra.cs.mailbox.Mailbox.DeleteBlobs;
+import com.zimbra.cs.mailbox.MailboxCalendar;
+import com.zimbra.cs.mailbox.MailboxContact;
+import com.zimbra.cs.mailbox.MailboxFolders;
+import com.zimbra.cs.mailbox.MailboxImap;
+import com.zimbra.cs.mailbox.MailboxItems;
+import com.zimbra.cs.mailbox.MailboxMail;
+import com.zimbra.cs.mailbox.MailboxRetention;
+import com.zimbra.cs.mailbox.MailboxSync;
+import com.zimbra.cs.mailbox.MailboxTags;
 import com.zimbra.cs.mailbox.calendar.RecurId;
 import com.zimbra.cs.mailbox.util.TypedIdList;
 import com.zimbra.cs.service.FileUploadServlet.Upload;
@@ -120,7 +129,7 @@ public class Mailbox
   {
     try
     {
-      mMbox.emptyFolder(zContext.getOperationContext(), folderId, withDeleteSubFolders);
+      new MailboxFolders(mMbox).emptyFolder(zContext.getOperationContext(), folderId, withDeleteSubFolders);
     }
     catch (ServiceException e)
     {
@@ -140,7 +149,7 @@ public class Mailbox
 
   public void deleteFromDumpster(OperationContext newOperationContext, int[] ids) {
     try {
-      mMbox.deleteFromDumpster(newOperationContext.getOperationContext(), ids);
+      new MailboxRetention(mMbox).deleteFromDumpster(newOperationContext.getOperationContext(), ids);
     } catch( ServiceException e ) {
       throw ExceptionWrapper.wrap(e);
     }
@@ -357,7 +366,7 @@ public class Mailbox
     MailItem item;
     try
     {
-      item = mMbox.getItemById(zContext.getOperationContext(), id, Item.convertType(type), true);
+      item = mMbox.getDumpsterItemById(zContext.getOperationContext(), id, Item.convertType(type));
     }
     catch (ServiceException serviceException)
     {
@@ -373,7 +382,7 @@ public class Mailbox
     MailItem item;
     try
     {
-      item = mMbox.getItemRevision(zContext.getOperationContext(), id, Item.convertType(type), revision, false);
+      item = new MailboxItems(mMbox).getItemRevision(zContext.getOperationContext(), id, Item.convertType(type), revision);
     }
     catch (ServiceException serviceException)
     {
@@ -413,8 +422,10 @@ public class Mailbox
   {
     try
     {
-      List<MailItem> mailItems =
-          mMbox.getAllRevisions(zContext.getOperationContext(), id, Item.convertType(type), inDumpster);
+      MailboxItems mailboxItems = new MailboxItems(mMbox);
+      List<MailItem> mailItems = inDumpster
+          ? mailboxItems.getDumpsterAllRevisions(zContext.getOperationContext(), id, Item.convertType(type))
+          : mailboxItems.getAllRevisions(zContext.getOperationContext(), id, Item.convertType(type));
 
       List<Item> items = new ArrayList<>(mailItems.size());
       for (MailItem mailItem : mailItems)
@@ -436,7 +447,7 @@ public class Mailbox
   {
     try
     {
-      com.zimbra.cs.mailbox.Message message = mMbox.getMessageById(zContext.getOperationContext(), id);
+      com.zimbra.cs.mailbox.Message message = new MailboxMail(mMbox).getMessageById(zContext.getOperationContext(), id);
       return new Message(message);
     }
     catch (Exception exception)
@@ -451,7 +462,7 @@ public class Mailbox
     List<com.zimbra.cs.mailbox.Message> list;
     try
     {
-      list = mMbox.getMessagesByConversation(zContext.getOperationContext(), id);
+      list = new MailboxMail(mMbox).getMessagesByConversation(zContext.getOperationContext(), id);
     }
     catch (Exception exception)
     {
@@ -471,7 +482,7 @@ public class Mailbox
   {
     try
     {
-      return mMbox.getTombstones(sequence).getAllIds();
+      return new MailboxSync(mMbox).getTombstones(sequence).getAllIds();
     }
     catch (ServiceException serviceException)
     {
@@ -486,7 +497,7 @@ public class Mailbox
     MailItem folder;
     try
     {
-      folder = mMbox.getFolderByName(zContext.getOperationContext(), parentId, name);
+      folder = new MailboxFolders(mMbox).getFolderByName(zContext.getOperationContext(), parentId, name);
     }
     catch (ServiceException e)
     {
@@ -503,7 +514,7 @@ public class Mailbox
     MailItem folder;
     try
     {
-      folder = mMbox.getFolderByPath(zContext.getOperationContext(), path);
+      folder = new MailboxFolders(mMbox).getFolderByPath(zContext.getOperationContext(), path);
     }
     catch (ServiceException e)
     {
@@ -520,7 +531,7 @@ public class Mailbox
     List<Folder> folderList = new ArrayList<>(0);
     try
     {
-      for (com.zimbra.cs.mailbox.Folder folder : mMbox
+      for (com.zimbra.cs.mailbox.Folder folder : new MailboxFolders(mMbox)
               .getFolderList(zContext.getOperationContext(), SortBy.NONE)) {
         folderList.add(new Folder(folder));
       }
@@ -541,7 +552,7 @@ public class Mailbox
     MailItem folder;
     try
     {
-      folder = mMbox.getFolderById(zContext.getOperationContext(), id);
+      folder = new MailboxFolders(mMbox).getFolderById(zContext.getOperationContext(), id);
     }
     catch (ServiceException e)
     {
@@ -557,7 +568,7 @@ public class Mailbox
     MailItem mountpoint;
     try
     {
-      mountpoint = mMbox.getMountpointById(octxt.getOperationContext(), id);
+      mountpoint = new MailboxFolders(mMbox).getMountpointById(octxt.getOperationContext(), id);
     }
     catch (ServiceException e)
     {
@@ -573,7 +584,7 @@ public class Mailbox
   {
     try
     {
-      return new CalendarItem(mMbox.getCalendarItemById(octxt.getOperationContext(), id));
+      return new CalendarItem(new MailboxCalendar(mMbox).getCalendarItemById(octxt.getOperationContext(), id));
     }
     catch (ServiceException e)
     {
@@ -588,7 +599,7 @@ public class Mailbox
     MailItem mailItem;
     try
     {
-      mailItem = mMbox.getCalendarItemByUid(octxt.getOperationContext(), uid);
+      mailItem = new MailboxCalendar(mMbox).getCalendarItemByUid(octxt.getOperationContext(), uid);
     }
     catch (ServiceException e)
     {
@@ -610,7 +621,7 @@ public class Mailbox
     com.zimbra.cs.fb.FreeBusy freeBusy;
     try
     {
-      freeBusy = mMbox.getFreeBusy(octxt.getOperationContext(), zimbraAccount(), start, end, FreeBusyQuery.CALENDAR_FOLDER_ALL);
+      freeBusy = new MailboxCalendar(mMbox).getFreeBusy(octxt.getOperationContext(), zimbraAccount(), start, end, FreeBusyQuery.CALENDAR_FOLDER_ALL);
     }
     catch (ServiceException e)
     {
@@ -630,7 +641,7 @@ public class Mailbox
   {
     try
     {
-      mMbox.rename(zContext.getOperationContext(), id, Item.convertType(type), name, folderId);
+      new MailboxItems(mMbox).rename(zContext.getOperationContext(), id, Item.convertType(type), name, folderId);
     }
     catch (ServiceException e)
     {
@@ -643,7 +654,7 @@ public class Mailbox
   {
     try
     {
-      mMbox.delete(octxt.getOperationContext(), itemId, Item.convertType(type));
+      new MailboxItems(mMbox).delete(octxt.getOperationContext(), itemId, Item.convertType(type));
     }
     catch (ServiceException e)
     {
@@ -656,7 +667,7 @@ public class Mailbox
   {
     try
     {
-      mMbox.delete(octxt.getOperationContext(), itemIds, Item.convertType(type), null);
+      new MailboxItems(mMbox).delete(octxt.getOperationContext(), itemIds, Item.convertType(type), null);
     }
     catch (ServiceException e)
     {
@@ -669,7 +680,7 @@ public class Mailbox
   {
     try
     {
-      mMbox.setPermissions(zContext.getOperationContext(), folderId, acl.toZimbra(ACL.class));
+      new MailboxFolders(mMbox).setPermissions(zContext.getOperationContext(), folderId, acl.toZimbra(ACL.class));
     }
     catch (ServiceException e)
     {
@@ -682,7 +693,7 @@ public class Mailbox
   {
     try
     {
-      mMbox.setColor(
+      new MailboxItems(mMbox).setColor(
               octxt.getOperationContext(),
               itemIds,
               Item.convertType(type),
@@ -704,19 +715,19 @@ public class Mailbox
   )
           throws ZimbraException
   {
-    com.zimbra.cs.mailbox.Mailbox.SetCalendarItemData[] zimbraExceptions = null;
+    com.zimbra.cs.mailbox.MailboxCalendar.SetCalendarItemData[] zimbraExceptions = null;
     if( exceptions.size() > 0 )
     {
-      zimbraExceptions = new com.zimbra.cs.mailbox.Mailbox.SetCalendarItemData[exceptions.size()];
+      zimbraExceptions = new com.zimbra.cs.mailbox.MailboxCalendar.SetCalendarItemData[exceptions.size()];
       for (int i = 0; i < exceptions.size(); i++)
       {
-        zimbraExceptions[i] = exceptions.get(i).toZimbra(com.zimbra.cs.mailbox.Mailbox.SetCalendarItemData.class);
+        zimbraExceptions[i] = exceptions.get(i).toZimbra(com.zimbra.cs.mailbox.MailboxCalendar.SetCalendarItemData.class);
       }
     }
 
     try
     {
-      com.zimbra.cs.mailbox.Mailbox.SetCalendarItemData calendarItemData = defaultInv.toZimbra(com.zimbra.cs.mailbox.Mailbox.SetCalendarItemData.class);
+      com.zimbra.cs.mailbox.MailboxCalendar.SetCalendarItemData calendarItemData = defaultInv.toZimbra(com.zimbra.cs.mailbox.MailboxCalendar.SetCalendarItemData.class);
       boolean patchCalendarItemMethod = !CREATE_CALENDAR_ITEM_ALLOWED_METHODS.contains(calendarItemData.invite.getMethod());
       String oldMethod = calendarItemData.invite.getMethod();
       if (patchCalendarItemMethod) {
@@ -735,7 +746,7 @@ public class Mailbox
       }
 
       CalendarItem result = new CalendarItem(
-              mMbox.setCalendarItem(
+              new MailboxCalendar(mMbox).setCalendarItem(
                       octxt.getOperationContext(),
                       folderId,
                       flags,
@@ -795,7 +806,7 @@ public class Mailbox
   {
     try
     {
-      mMbox.alterTag(octxt.getOperationContext(), itemId, Item.convertType(type), Flag.of(tagId), addTag, null);
+      new MailboxTags(mMbox).alterTag(octxt.getOperationContext(), itemId, Item.convertType(type), Flag.of(tagId), addTag, null);
     }
     catch (ServiceException e)
     {
@@ -820,7 +831,7 @@ public class Mailbox
     try
     {
       item = mMbox.getItemById(octxt.getOperationContext(), itemId, Item.convertType(Item.TYPE_UNKNOWN));
-      mMbox.setTags(
+      new MailboxTags(mMbox).setTags(
               octxt.getOperationContext(),
               itemId,
               Item.convertType(type),
@@ -840,7 +851,7 @@ public class Mailbox
     try
     {
       MailItem item = mMbox.getItemById(octxt.getOperationContext(), itemId, Item.convertType(Item.TYPE_UNKNOWN));
-      mMbox.setTags(octxt.getOperationContext(), itemId, Item.convertType(type), flags,
+      new MailboxTags(mMbox).setTags(octxt.getOperationContext(), itemId, Item.convertType(type), flags,
               item.getTags()
       );
     }
@@ -855,7 +866,7 @@ public class Mailbox
   {
     try
     {
-      mMbox.modifyContact(
+      new MailboxContact(mMbox).modifyContact(
               octxt.getOperationContext(),
               contactId,
               pc.toZimbra(com.zimbra.cs.mime.ParsedContact.class)
@@ -926,7 +937,7 @@ public class Mailbox
       {
         throw new PermissionDeniedException("Missing write permissions for " + octxt.getAccount().getName() + " on " + zimbraAccount().getMail() + " mailbox");
       }
-      mMbox.move(octxt.getOperationContext(), itemId, Item.convertType(type), targetId);
+      new MailboxItems(mMbox).move(octxt.getOperationContext(), itemId, Item.convertType(type), targetId);
     }
     catch (ServiceException e)
     {
@@ -977,7 +988,7 @@ public class Mailbox
   {
     try
     {
-      List<com.zimbra.cs.mailbox.Appointment> zimbraCalendarItems = mMbox.getCalendarItemsForRange(
+      List<com.zimbra.cs.mailbox.Appointment> zimbraCalendarItems = new MailboxCalendar(mMbox).getCalendarItemsForRange(
               octxt.getOperationContext(),
               start,
               end,
@@ -1002,7 +1013,7 @@ public class Mailbox
   {
     try
     {
-      return mMbox.listItemIds(octxt.getOperationContext(), Item.convertType(type), folderId);
+      return new MailboxItems(mMbox).listItemIds(octxt.getOperationContext(), Item.convertType(type), folderId);
     }
     catch (ServiceException e)
     {
@@ -1018,7 +1029,7 @@ public class Mailbox
     {
       Map<Byte, List<Integer>> map = new HashMap<>();
       Iterator<Map.Entry<Type, List<TypedIdList.ItemInfo>>> iterator
-              = mMbox.getItemIds(octxt.getOperationContext(), folderId).iterator();
+              = new MailboxItems(mMbox).getItemIds(octxt.getOperationContext(), folderId).iterator();
       while (iterator.hasNext())
       {
         Map.Entry<Type, List<TypedIdList.ItemInfo>> entry = iterator.next();
@@ -1086,7 +1097,7 @@ public class Mailbox
       }
 
 
-      mMbox.modifyPartStat(
+      new MailboxCalendar(mMbox).modifyPartStat(
         octxt.getOperationContext(),
         calItemId,
         recurId == null ? null : recurId.toZimbra(RecurId.class),
@@ -1112,7 +1123,7 @@ public class Mailbox
     MailItem tag;
     try
     {
-      tag = mMbox.getTagById(octxt.getOperationContext(), itemId);
+      tag = new MailboxTags(mMbox).getTagById(octxt.getOperationContext(), itemId);
     }
     catch (ServiceException e)
     {
@@ -1127,7 +1138,7 @@ public class Mailbox
   {
     try
     {
-      com.zimbra.cs.mailbox.Tag tagByName = mMbox.getTagByName(octxt.getOperationContext(), name);
+      com.zimbra.cs.mailbox.Tag tagByName = new MailboxTags(mMbox).getTagByName(octxt.getOperationContext(), name);
       if( Objects.isNull(tagByName) )
       {
         return null;
@@ -1145,7 +1156,7 @@ public class Mailbox
   {
     try
     {
-      mMbox.setCustomData(
+      new MailboxItems(mMbox).setCustomData(
               octxt.getOperationContext(),
               itemId,
               Item.convertType(type),
@@ -1177,7 +1188,7 @@ public class Mailbox
   {
     try
     {
-      mMbox.beginTrackingSync();
+      new MailboxSync(mMbox).beginTrackingSync();
     }
     catch (ServiceException e)
     {
@@ -1319,14 +1330,14 @@ public class Mailbox
     {
       if (type == Item.TYPE_FOLDER || type == Item.TYPE_SEARCHFOLDER || type == Item.TYPE_MOUNTPOINT)
       {
-        for (MailItem folder : mMbox.getItemList(zContext.getOperationContext(), Item.convertType(type)))
+        for (MailItem folder : new MailboxItems(mMbox).getItemList(zContext.getOperationContext(), Item.convertType(type)))
         {
           result.add(new Folder((com.zimbra.cs.mailbox.Folder) folder));
         }
       }
       else if (type == Item.TYPE_TAG)
       {
-        for (com.zimbra.cs.mailbox.Tag tag : mMbox.getTagList(zContext.getOperationContext()))
+        for (com.zimbra.cs.mailbox.Tag tag : new MailboxTags(mMbox).getTagList(zContext.getOperationContext()))
         {
           result.add(new Item(tag));
         }
@@ -1391,7 +1402,7 @@ public class Mailbox
     MailItem folder;
     try
     {
-      folder = mMbox.createFolder(
+      folder = new MailboxFolders(mMbox).createFolder(
               octxt.getOperationContext(),
               name,
               parentId,
@@ -1418,7 +1429,7 @@ public class Mailbox
     MailItem folder;
     try {
       FolderOptions fopts = new FolderOptions();
-      folder = mMbox.createFolder(operationContext.getOperationContext(), path, fopts);
+      folder = new MailboxFolders(mMbox).createFolder(operationContext.getOperationContext(), path, fopts);
     } catch (ServiceException e) {
       throw ExceptionWrapper.wrap(e);
     }
@@ -1428,7 +1439,7 @@ public class Mailbox
   public void setFolderRetentionPolicy(@Nonnull OperationContext octxt, int folderId, RetentionPolicy retentionPolicy)
           throws ZimbraException {
     try {
-      mMbox.setRetentionPolicy(
+      new MailboxFolders(mMbox).setRetentionPolicy(
               octxt.getOperationContext(),
               folderId,
               Type.FOLDER,
@@ -1450,7 +1461,7 @@ public class Mailbox
     MailItem item;
     try
     {
-      item = mMbox.createSearchFolder(
+      item = new MailboxFolders(mMbox).createSearchFolder(
               octxt.getOperationContext(),
               folderId,
               name,
@@ -1476,7 +1487,7 @@ public class Mailbox
     MailItem tag;
     try
     {
-      tag = mMbox.createTag(
+      tag = new MailboxTags(mMbox).createTag(
               octxt.getOperationContext(),
               name,
               color.toZimbra(com.zimbra.common.mailbox.Color.class)
@@ -1514,7 +1525,7 @@ public class Mailbox
     MailItem message;
     try
     {
-      message = mMbox.addMessage(octxt.getOperationContext(),
+      message = new MailboxMail(mMbox).addMessage(octxt.getOperationContext(),
               in,
               sizeHint,
               receivedDate,
@@ -1544,7 +1555,7 @@ public class Mailbox
       DeliveryOptions opts = new DeliveryOptions();
       opts.setFolderId(folderId);
       opts.setDraftInfo(null);
-      message = mMbox.addMessage(
+      message = new MailboxMail(mMbox).addMessage(
               octxt.getOperationContext(),
               in,
               0L,
@@ -1567,7 +1578,7 @@ public class Mailbox
   {
     try
     {
-      return new Message(mMbox.saveDraft(octxt.getOperationContext(), parsedMessage.toZimbra(com.zimbra.cs.mime.ParsedMessage.class), id));
+      return new Message(new MailboxMail(mMbox).saveDraft(octxt.getOperationContext(), parsedMessage.toZimbra(com.zimbra.cs.mime.ParsedMessage.class), id));
     }
     catch( ServiceException e )
     {
@@ -1580,7 +1591,7 @@ public class Mailbox
   {
     try
     {
-      return new Contact(mMbox.getContactById(octxt.getOperationContext(),id));
+      return new Contact(new MailboxContact(mMbox).getContactById(octxt.getOperationContext(),id));
     }
     catch (ServiceException e)
     {
@@ -1594,7 +1605,7 @@ public class Mailbox
     List<Contact> contacts = new ArrayList<>();
     try
     {
-      List<com.zimbra.cs.mailbox.Contact> contactList = mMbox.getContactList(octxt.getOperationContext(), folderId);
+      List<com.zimbra.cs.mailbox.Contact> contactList = new MailboxContact(mMbox).getContactList(octxt.getOperationContext(), folderId);
       for( com.zimbra.cs.mailbox.Contact contact : contactList )
       {
         contacts.add(new Contact(contact));
@@ -1621,7 +1632,7 @@ public class Mailbox
     MailItem contact;
     try
     {
-      contact = mMbox.createContact(
+      contact = new MailboxContact(mMbox).createContact(
               octxt.getOperationContext(),
               pc.toZimbra(com.zimbra.cs.mime.ParsedContact.class),
               folderId,
@@ -1651,7 +1662,7 @@ public class Mailbox
       {
         parsedMessage = pm.toZimbra(com.zimbra.cs.mime.ParsedMessage.class);
       }
-      return mMbox.addInvite(
+      return new MailboxCalendar(mMbox).addInvite(
               octxt.getOperationContext(),
               inv.toZimbra(com.zimbra.cs.mailbox.calendar.Invite.class),
               folderId, parsedMessage,
@@ -1671,7 +1682,7 @@ public class Mailbox
   {
     try
     {
-      mMbox.addInvite(
+      new MailboxCalendar(mMbox).addInvite(
         octxt.getOperationContext(),
         inv.toZimbra(com.zimbra.cs.mailbox.calendar.Invite.class),
         folderId,
@@ -1692,7 +1703,7 @@ public class Mailbox
   {
     try
     {
-      mMbox.addInvite(
+      new MailboxCalendar(mMbox).addInvite(
         octxt.getOperationContext(),
         inv.toZimbra(com.zimbra.cs.mailbox.calendar.Invite.class),
         folderId,
@@ -1721,7 +1732,7 @@ public class Mailbox
     MailItem mountPoint;
     try
     {
-      mountPoint = mMbox.createMountpoint(
+      mountPoint = new MailboxFolders(mMbox).createMountpoint(
               octxt.getOperationContext(), folderId,
               name, ownerId,
               remoteId,
@@ -2081,7 +2092,7 @@ public class Mailbox
 
   public void purgeImapDeleted(OperationContext operationContext) {
     try{
-      mMbox.purgeImapDeleted(operationContext.getOperationContext());
+      new MailboxImap(mMbox).purgeImapDeleted(operationContext.getOperationContext());
     } catch( ServiceException e ) {
       throw ExceptionWrapper.wrap(e);
     }
@@ -2089,7 +2100,7 @@ public class Mailbox
 
   public void setFolderUrl(OperationContext operationContext, int folderId, String url) {
     try {
-      mMbox.setFolderUrl(operationContext.getOperationContext(), folderId, url);
+      new MailboxFolders(mMbox).setFolderUrl(operationContext.getOperationContext(), folderId, url);
     } catch (ServiceException e) {
       throw ExceptionWrapper.wrap(e);
     }
@@ -2097,7 +2108,7 @@ public class Mailbox
 
   public void setActiveSyncDisabled(OperationContext octxt, int folderId, boolean disableActiveSync) {
     try {
-      mMbox.setActiveSyncDisabled(octxt.getOperationContext(), folderId, disableActiveSync);
+      new MailboxSync(mMbox).setActiveSyncDisabled(octxt.getOperationContext(), folderId, disableActiveSync);
     } catch (ServiceException e) {
       throw ExceptionWrapper.wrap(e);
     }
