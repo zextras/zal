@@ -22,7 +22,7 @@ package org.openzal.zal.calendar;
 
 import javax.annotation.Nonnull;
 import org.openzal.zal.ParsedMessage;
-import com.zimbra.cs.mailbox.Mailbox;
+import com.zimbra.cs.mailbox.MailboxCalendar;
 
 
 public class CalendarItemData
@@ -38,7 +38,7 @@ public class CalendarItemData
 
     public <T> T toZimbra(@Nonnull Class<T> cls)
   {
-    Mailbox.SetCalendarItemData calendarItemData = new Mailbox.SetCalendarItemData();
+    MailboxCalendar.SetCalendarItemData calendarItemData = new MailboxCalendar.SetCalendarItemData();
     calendarItemData.invite = mInvite.toZimbra(com.zimbra.cs.mailbox.calendar.Invite.class);
     if (mMessage != null)
     {
