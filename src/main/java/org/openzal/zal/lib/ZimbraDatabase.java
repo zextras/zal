@@ -186,24 +186,6 @@ public class ZimbraDatabase
     return "mboxgroup" + mbox.getSchemaGroupId() + ".tombstone";
   }
 
-  public static String getRevisionTableName(Mailbox mbox)
-  {
-    return getRevisionTableName(mbox.getSchemaGroupId(),false);
-  }
-
-  public static String getRevisionTableName(Mailbox mbox,boolean dumpster)
-  {
-    return getRevisionTableName(mbox.getSchemaGroupId(), dumpster);
-  }
-
-  public static String getRevisionTableName(int mailboxGroupId, boolean dumpster)
-  {
-    String s = "mboxgroup" + mailboxGroupId + ".revision";
-    if (dumpster)
-      s += "_dumpster";
-    return s;
-  }
-
   public static int getMailboxGroupFromMailboxId(int mailboxId)
   {
     return (((mailboxId - 1) % LocalConfig.getInt(LocalConfig.zimbra_mailbox_groups)) + 1);
