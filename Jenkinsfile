@@ -94,6 +94,7 @@ pipeline {
             }
         }
         stage('Bump version') {
+            when { expression { !customBranch() } }
             steps {
                 script {
                     semanticRelease()
