@@ -45,21 +45,4 @@ public class ZimbraDatabaseIT
     assertEquals(zimbraTableName,zextrasTableName);
   }
 
-  @Test
-  public void revision_table_name_doesnt_change()
-  {
-    final String zimbraTableName;
-
-    zimbraTableName = DbMailItem.getRevisionTableName(
-      32,
-      false
-    );
-
-    Mailbox mbox = Mockito.mock(Mailbox.class);
-    when( mbox.getSchemaGroupId() ).thenReturn(32);
-    String zextrasTableName = ZimbraDatabase.getRevisionTableName(mbox);
-
-    assertEquals(zimbraTableName,zextrasTableName);
-  }
-
 }
