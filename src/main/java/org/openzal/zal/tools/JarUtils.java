@@ -25,7 +25,6 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.URL;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Enumeration;
@@ -40,30 +39,6 @@ public abstract class JarUtils
   private static final String DIGEST = "DIGEST";
   private static final String SIGNATURE = "SIGNATURE";
   private static final char[] HEX_ARRAY = "0123456789ABCDEF".toCharArray();
-
-  public static File getJarPathOfClass(Class cls)
-  {
-    String classResourceName = cls.getName().replace(".", "/") + ".class";
-    URL resourceUrl = cls.getClassLoader().getResource(classResourceName);
-
-    if (resourceUrl == null)
-    {
-      throw new RuntimeException("Unable get jar path");
-    }
-
-    String jarPath = resourceUrl.getPath();
-    if( jarPath.contains("!") ) {
-      jarPath = jarPath.substring(0, jarPath.indexOf('!'));
-      jarPath = jarPath.replace("file:","");
-    }
-
-    return new File(jarPath);
-  }
-
-  public static File getCurrentJar()
-  {
-    return getJarPathOfClass(JarUtils.class);
-  }
 
   public static void copyJar(ZipFile zipFile, File destination, byte[] digest, byte[] signature) throws IOException
   {

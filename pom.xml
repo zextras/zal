@@ -488,7 +488,6 @@
                   <Specification-Vendor>Zextras</Specification-Vendor>
                   <Implementation-Version>${mailbox.version}</Implementation-Version>
                   <Created-By>Zextras</Created-By>
-                  <Zimbra-Extension-Class>org.openzal.zal.extension.ZalEntrypointImpl</Zimbra-Extension-Class>
                 </manifestEntries>
               </archive>
             </configuration>
