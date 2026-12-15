@@ -129,6 +129,11 @@ public Zimbra(Zimbra zimbra)
     return ExtensionUtil.removeExtension(extensionName);
   }
 
+  public static void overrideExtensionMap()
+  {
+    ExtensionUtil.clearExtensions();
+  }
+
   public void overrideZimbraStoreManager()
   {
     overrideZimbraStoreManager(
